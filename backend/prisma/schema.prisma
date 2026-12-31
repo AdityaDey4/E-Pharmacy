@@ -8,4 +8,51 @@ datasource db {
   provider = "postgresql"
 }
 
-// Models are added phase by phase, starting with User in step 1.1.
+enum Role {
+  CUSTOMER
+  ADMIN
+
+  @@map("role")
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("user_status")
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  name         String     @db.VarChar(100)
+  email        String     @unique(map: "uq_users_email") @db.VarChar(254)
+  passwordHash String     @map("password_hash")
+  phone        String?    @db.VarChar(16)
+  role         Role       @default(CUSTOMER)
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  addresses    Address[]
+
+  @@map("users")
+}
+
+model Address {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  recipientName String   @map("recipient_name") @db.VarChar(100)
+  phone         String   @db.VarChar(16)
+  line1         String   @db.VarChar(200)
+  line2         String?  @db.VarChar(200)
+  city          String   @db.VarChar(100)
+  state         String   @db.VarChar(100)
+  postalCode    String   @map("postal_code") @db.VarChar(6)
+  // Only one default per user: a partial unique index in the migration SQL.
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_addresses_user_id")
+
+  @@index([userId], map: "idx_addresses_user_id")
+  @@map("addresses")
+}

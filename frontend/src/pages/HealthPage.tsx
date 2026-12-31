@@ -48,7 +48,7 @@ export function HealthPage() {
   }, [attempt])
 
   return (
-    <main className="mx-auto max-w-md p-6">
+    <div className="mx-auto max-w-md">
       <Card>
         <CardHeader>
           <CardTitle>System health</CardTitle>
@@ -68,6 +68,6 @@ export function HealthPage() {
           <Button onClick={() => setAttempt((n) => n + 1)}>Check again</Button>
         </CardContent>
       </Card>
-    </main>
+    </div>
   )
 }

@@ -15,8 +15,8 @@ Unlike PRD section 15, this plan builds each feature's screens right after its A
 
 | Phase | Name | Status |
 | --- | --- | --- |
-| 0 | Project setup | Done (API convention update not yet committed) |
-| 1 | Authentication and users | Not started |
+| 0 | Project setup | Done |
+| 1 | Authentication and users | Done; gate tests pass, commit pending |
 | 2 | Catalogue, inventory, search | Not started |
 | 3 | Cart | Not started |
 | 4 | Checkout and orders | Not started |
@@ -76,6 +76,37 @@ Login tokens are kept in `httpOnly` cookies.
 
 ---
 
+## UI conventions
+
+Every screen follows `.claude/skills/ui-ux-pro-max/skill.md`.
+
+**Design system:** `design-system/e-pharmacy/MASTER.md` sets colours, fonts, components and page layouts. A file in `design-system/e-pharmacy/pages/` overrides it for one page. Apply its tokens and fonts to the frontend at the start of step 1.8.
+
+Rules for every screen:
+
+- Accessibility: text contrast 4.5:1, alt text, full keyboard use, visible focus, labelled icon buttons.
+- Touch: targets at least 44×44px with 8px spacing, loading feedback, nothing that works only on hover.
+- Layout: mobile first, no horizontal scroll, zoom stays enabled.
+- Type and colour: 16px base, line height 1.5, semantic colour tokens, no raw hex values in components.
+- Forms: visible labels, errors next to their field, helper text.
+- Motion: purposeful, respects reduced motion, no animating width or height.
+- Images and icons: reserve space, lazy load, SVG icons rather than emoji.
+- Navigation: predictable back button, deep links for screens.
+
+Apply these to every screen step (1.8, 2.8, 3.4, 4.10, 5.7, 6.4, 7.5) and check them in 8.4.
+
+---
+
+## Frontend state
+
+State shared between screens lives in Zustand stores in `frontend/src/stores/` (`auth`, `address`; `cart` comes in Phase 3).
+
+- Form input, open panels and other screen-only state stay in the component.
+- Read with selectors (`useAuthStore((s) => s.auth)`), not the whole store.
+- A store holding one user's data must empty itself when the user changes, and ignore late replies (see `address.store.ts`).
+
+---
+
 ## Phase 0: Project setup
 
 Installed already: Node 22, npm, Git, Docker, mongosh. `psql` is not installed; use it from inside the PostgreSQL container.
@@ -108,21 +139,21 @@ e-pharmacy/
 
 ## Phase 1: Authentication and users
 
-- [ ] **1.1 User model.** Add `User` to the Prisma schema and migrate.
+- [x] **1.1 User model.** Add `User` to the Prisma schema and migrate.
   **Check:** the table appears in `npx prisma studio`; a duplicate email is rejected.
-- [ ] **1.2 Admin seed.** Seed one admin from environment variables. Make it safe to run twice.
+- [x] **1.2 Admin seed.** Seed one admin from environment variables. Make it safe to run twice.
   **Check:** run the seed twice; exactly one admin exists.
-- [ ] **1.3 Register.** `POST /auth/register`. Hash with argon2 or bcrypt. Lowercase the email.
+- [x] **1.3 Register.** `POST /auth/register`. Hash with argon2 or bcrypt. Lowercase the email.
   **Check:** the stored value is a hash; sending `"role": "ADMIN"` is rejected; a duplicate email returns 409.
-- [ ] **1.4 Login and JWT.** `POST /auth/login`, Passport JWT strategy, short expiry, token set in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production). `POST /auth/logout` clears it. Add `JWT_SECRET` to the environment schema.
+- [x] **1.4 Login and JWT.** `POST /auth/login`, Passport JWT strategy, short expiry, token set in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production). `POST /auth/logout` clears it. Add `JWT_SECRET` to the environment schema.
   **Check:** wrong password and unknown email give the same 401; scripts cannot read the cookie; a weak or missing secret stops startup.
-- [ ] **1.5 Guards.** Access-token guard registered as `APP_GUARD`, so routes are private by default, plus a role guard. Mark health, register and login `@Public()`, and rate-limit register and login. The JWT guard also loads the user and rejects inactive accounts.
+- [x] **1.5 Guards.** Access-token guard registered as `APP_GUARD`, so routes are private by default, plus a role guard. Mark health, register and login `@Public()`, and rate-limit register and login. The JWT guard also loads the user and rejects inactive accounts.
   **Check:** no token gives 401; a customer on an admin route gives 403; a deactivated user's old token gives 401.
-- [ ] **1.6 Profile.** `GET` and `PATCH /users/me`. Never return `passwordHash`.
+- [x] **1.6 Profile.** `GET` and `PATCH /users/me`. Never return `passwordHash`.
   **Check:** the response has no hash, and `role` or `status` cannot be changed.
-- [ ] **1.7 Addresses.** Model, the D2 index (add it as SQL in the migration), and the five address endpoints.
+- [x] **1.7 Addresses.** Model, the D2 index (add it as SQL in the migration), and the five address endpoints.
   **Check:** user B gets 404 on user A's address; setting a new default clears the old one.
-- [ ] **1.8 Screens.** Register, login, profile with addresses, admin layout, protected routes, 401 handling.
+- [x] **1.8 Screens.** Register, login, profile with addresses, admin layout, protected routes, 401 handling.
   **Check:** refresh keeps you logged in (`GET /users/me` restores the user); a customer cannot open `/admin`.
 
 **Gate:** automated tests for 1.3, 1.5 and the ownership check in 1.7 pass. Commit.
@@ -310,3 +341,15 @@ npm run test:e2e
 | 2026-12-31 | 0.3 | Adopted the `write-api` skill; PRD wins on conflicts | Health moved to `src/modules/`; response envelope, Swagger at `/api-doc`, helmet, cookies, Joi and Winston added |
 | 2026-12-31 | 2.3 | helmet may block images loaded from the frontend origin | Check `Cross-Origin-Resource-Policy` when serving the public folder |
 | 2026-12-31 | 0.3 | `npm audit` reports 4 high findings under the Prisma CLI packages | Left as is; the suggested fix is a breaking move to Prisma 8. Review before any deployment |
+| 2026-12-31 | 1.1 | Choice of id type | UUIDs; use `ParseUUIDPipe` on id parameters |
+| 2026-12-31 | 1.4 | Access token lifetime | 1 hour (`JWT_EXPIRES_IN_SECONDS`), no refresh token |
+| 2026-12-31 | 1.5 | No admin route exists yet | Guards tested through routes defined in `test/auth.e2e-spec.ts` |
+| 2026-12-31 | 1.5 | Rate limit | 5 a minute per IP on register and login, kept in memory; revisit behind a proxy |
+| 2026-12-31 | 1.6 | What a user can edit | Name and phone only; email, role and status are refused |
+| 2026-12-31 | 1.7 | Address rules | 6-digit PIN code, at most 20 per customer, first one is the default, deleting the default promotes the newest |
+| 2026-12-31 | 1.7 | Pagination shape | `page` and `limit` (PRD names), returning `{ items, pageInfo }`; reuse `src/utils/pagination.ts` |
+| 2026-12-31 | 1.8 | Design tokens in code | `frontend/src/index.css`. shadcn `primary` is the design system's blue action colour; `brand` is its green |
+| 2026-12-31 | 1.8 | Screens to build on | `useForm`, `FormField`, `Notice`, `RequireAuth` and the stores are the shared pieces; health page moved to `/health` |
+| 2026-12-31 | 1.8 | Bugs found in browser testing | Fixed: dark styles followed the system setting, duplicate field ids across forms, login returning to the previous user's page |
+| 2026-12-31 | 1.8 | No automated frontend tests yet | Screens checked by hand in the browser; consider adding tests before checkout (4.10) |
+| 2026-12-31 | 1.8 | State management: Zustand chosen over Redux | Auth context replaced by `auth.store.ts`; addresses moved to `address.store.ts` |
