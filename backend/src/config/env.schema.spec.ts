@@ -5,6 +5,7 @@ const valid = {
   DATABASE_URL: 'postgresql://u:p@localhost:5440/db',
   MONGODB_URI: 'mongodb://localhost:27027/db',
   STORAGE_DRIVER: 'PUBLIC',
+  JWT_SECRET: 'x'.repeat(32),
 };
 
 const errorFor = (env: Record<string, unknown>) =>
@@ -34,5 +35,12 @@ describe('envSchema', () => {
 
   it('requires S3 settings when the driver is S3', () => {
     expect(errorFor({ ...valid, STORAGE_DRIVER: 'S3' })).toContain('S3_BUCKET');
+  });
+
+  it('rejects a weak or missing JWT secret', () => {
+    expect(errorFor({ ...valid, JWT_SECRET: 'short' })).toContain('JWT_SECRET');
+    expect(errorFor({ ...valid, JWT_SECRET: undefined })).toContain(
+      'JWT_SECRET',
+    );
   });
 });

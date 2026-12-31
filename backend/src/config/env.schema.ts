@@ -26,6 +26,12 @@ export const envSchema = Joi.object({
     .messages({
       'string.pattern.base': 'MONGODB_URI must start with mongodb://',
     }),
+  JWT_SECRET: Joi.string().min(32).required(),
+  JWT_EXPIRES_IN_SECONDS: Joi.number()
+    .integer()
+    .min(60)
+    .max(86400)
+    .default(3600),
   STORAGE_DRIVER: Joi.string().valid('PUBLIC', 'S3').required(),
   S3_BUCKET: requiredForS3,
   S3_REGION: requiredForS3,

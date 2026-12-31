@@ -31,6 +31,16 @@ npm --prefix backend install
 npm --prefix frontend install
 ```
 
+Before going on, set two values in `backend/.env`: `JWT_SECRET` (32 or more random characters; `.env.example` shows how to make one) and `ADMIN_PASSWORD` (12 or more characters). Then create the tables and the admin account:
+
+```powershell
+npm --prefix backend run db:migrate
+```
+
+```powershell
+npm --prefix backend run db:seed
+```
+
 The `Copy-Item` commands overwrite an existing `.env`, so run them only once.
 
 ## Run
@@ -83,4 +93,5 @@ mongosh mongodb://127.0.0.1:27027/epharmacy
 
 - Documentation: http://localhost:3000/api-doc (not served in production)
 - Every JSON response is `{ status, message, data }`. For errors, `data` is a list of `{ field?, message }`.
+- Routes need a login unless marked `@Public()`. The login token is an `httpOnly` cookie.
 - Conventions: see "API conventions" in the development plan.

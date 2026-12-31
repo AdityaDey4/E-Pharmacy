@@ -1,5 +1,6 @@
 import { Controller, Get, HttpException, HttpStatus } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Public } from '../../common/decorators/public.decorator';
 import { AppLoggerService } from '../../common/logger/app-logger.service';
 import {
   createErrorResponse,
@@ -9,7 +10,7 @@ import { GetHealthApiDoc } from './api-docs/get-health-api-doc';
 import type { HealthResponseDTO } from './dto/response.dto';
 import { HealthService } from './health.service';
 
-// Public route. Mark it @Public() once the access-token guard exists (step 1.5).
+@Public()
 @ApiTags('Health')
 @Controller('health')
 export class HealthController {
