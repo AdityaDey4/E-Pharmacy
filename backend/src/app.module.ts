@@ -1,13 +1,19 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { validateEnv } from './config/env.validation';
+import { envSchema } from './config/env.schema';
 import { MongodbModule } from './database/mongodb/mongodb.module';
 import { PostgresModule } from './database/postgres/postgres.module';
-import { HealthModule } from './health/health.module';
+import { HealthModule } from './modules/health/health.module';
+import { LoggerModule } from './common/logger/logger.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: envSchema,
+      validationOptions: { allowUnknown: true, abortEarly: false },
+    }),
+    LoggerModule,
     PostgresModule,
     MongodbModule,
     HealthModule,

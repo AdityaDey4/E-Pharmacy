@@ -2,18 +2,25 @@ import { isAxiosError } from 'axios'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { api } from '@/lib/api'
+import { api, type ApiErrorDetail, type ApiResponse } from '@/lib/api'
 
 type Checks = Record<string, 'up' | 'down'>
 
 async function fetchChecks(): Promise<Checks> {
   try {
-    const { data } = await api.get<{ checks: Checks }>('/health')
-    return data.checks
+    const { data } = await api.get<ApiResponse<Checks>>('/health')
+    return data.data
   } catch (error) {
-    // A 503 still says which database is down.
-    if (isAxiosError(error) && error.response?.data?.details) {
-      return error.response.data.details as Checks
+    // A 503 lists only the databases that are down.
+    if (isAxiosError<ApiResponse<ApiErrorDetail[]>>(error)) {
+      const down = error.response?.status === 503 && error.response.data.data
+      if (down) {
+        const checks: Checks = { postgres: 'up', mongodb: 'up' }
+        for (const { field } of down) {
+          if (field) checks[field] = 'down'
+        }
+        return checks
+      }
     }
     throw error
   }

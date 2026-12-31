@@ -27,18 +27,29 @@ describe('Health (e2e)', () => {
     const res = await request(app.getHttpServer()).get('/api/v1/health');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      status: 'ok',
-      checks: { postgres: 'up', mongodb: 'up' },
+      status: 'success',
+      message: 'Service is healthy',
+      data: { postgres: 'up', mongodb: 'up' },
     });
   });
 
-  it('uses the common error shape for unknown routes', async () => {
+  it('uses the error envelope for unknown routes', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/nope');
     expect(res.status).toBe(404);
-    expect(res.body).toMatchObject({
-      statusCode: 404,
-      error: 'Not Found',
-      path: '/api/v1/nope',
-    });
+    expect(res.body).toMatchObject({ status: 'error', data: [] });
+  });
+
+  it('allows the frontend origin with cookies and sets security headers', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/health')
+      .set('Origin', 'http://localhost:5173');
+    expect(res.headers['access-control-allow-credentials']).toBe('true');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('serves the API documentation', async () => {
+    const res = await request(app.getHttpServer()).get('/api-doc-json');
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty(['paths', '/api/v1/health']);
   });
 });

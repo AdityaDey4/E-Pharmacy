@@ -15,7 +15,7 @@ Unlike PRD section 15, this plan builds each feature's screens right after its A
 
 | Phase | Name | Status |
 | --- | --- | --- |
-| 0 | Project setup | Done, not yet committed |
+| 0 | Project setup | Done (API convention update not yet committed) |
 | 1 | Authentication and users | Not started |
 | 2 | Catalogue, inventory, search | Not started |
 | 3 | Cart | Not started |
@@ -58,6 +58,24 @@ S3_SECRET_ACCESS_KEY=
 
 ---
 
+## API conventions
+
+Every API follows `.claude/skills/write-api/SKILL.md`. Where that skill and the PRD differ, the PRD wins:
+
+| Topic | Use in this project, not the skill's choice |
+| --- | --- |
+| Database | Prisma + PostgreSQL. Migrations are Prisma migrations, not per-module TypeORM files. |
+| Redis, BullMQ | Not used. Rate limits are kept in memory. |
+| Routes | PRD section 11 (`GET /products`, `PATCH`), under `/api/v1` |
+| Access | Roles `CUSTOMER` and `ADMIN`; no organisations or permission keys. Ownership means the row's `userId` is the signed-in user. |
+| Files | `STORAGE_DRIVER` (see File storage setting) |
+
+From the skill: modules in `src/modules/<feature>/`, request and response DTOs, mappers, the `{ status, message, data }` envelope, one Swagger decorator file per endpoint, `AppLoggerService`, transactions and row locks, controller and service specs, and its new-endpoint checklist. Activity logs are skipped, since the PRD does not ask for them.
+
+Login tokens are kept in `httpOnly` cookies.
+
+---
+
 ## Phase 0: Project setup
 
 Installed already: Node 22, npm, Git, Docker, mongosh. `psql` is not installed; use it from inside the PostgreSQL container.
@@ -96,16 +114,16 @@ e-pharmacy/
   **Check:** run the seed twice; exactly one admin exists.
 - [ ] **1.3 Register.** `POST /auth/register`. Hash with argon2 or bcrypt. Lowercase the email.
   **Check:** the stored value is a hash; sending `"role": "ADMIN"` is rejected; a duplicate email returns 409.
-- [ ] **1.4 Login and JWT.** `POST /auth/login`, Passport JWT strategy, short expiry, `POST /auth/logout`.
-  **Check:** wrong password and unknown email give the same 401.
-- [ ] **1.5 Guards.** JWT guard and role guard. The JWT guard also loads the user and rejects inactive accounts.
+- [ ] **1.4 Login and JWT.** `POST /auth/login`, Passport JWT strategy, short expiry, token set in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production). `POST /auth/logout` clears it. Add `JWT_SECRET` to the environment schema.
+  **Check:** wrong password and unknown email give the same 401; scripts cannot read the cookie; a weak or missing secret stops startup.
+- [ ] **1.5 Guards.** Access-token guard registered as `APP_GUARD`, so routes are private by default, plus a role guard. Mark health, register and login `@Public()`, and rate-limit register and login. The JWT guard also loads the user and rejects inactive accounts.
   **Check:** no token gives 401; a customer on an admin route gives 403; a deactivated user's old token gives 401.
 - [ ] **1.6 Profile.** `GET` and `PATCH /users/me`. Never return `passwordHash`.
   **Check:** the response has no hash, and `role` or `status` cannot be changed.
 - [ ] **1.7 Addresses.** Model, the D2 index (add it as SQL in the migration), and the five address endpoints.
   **Check:** user B gets 404 on user A's address; setting a new default clears the old one.
 - [ ] **1.8 Screens.** Register, login, profile with addresses, admin layout, protected routes, 401 handling.
-  **Check:** refresh keeps you logged in; a customer cannot open `/admin`.
+  **Check:** refresh keeps you logged in (`GET /users/me` restores the user); a customer cannot open `/admin`.
 
 **Gate:** automated tests for 1.3, 1.5 and the ownership check in 1.7 pass. Commit.
 
@@ -251,8 +269,9 @@ Work from the outside in and stop at the first wrong value:
 | Symptom | Likely cause |
 | --- | --- |
 | 404 on every API call | Missing `api/v1` prefix |
+| Dev server stops with `Cannot find module` | `npm run build` cleared `dist` while `start:dev` was running; restart it |
 | CORS error | Frontend origin not allowed, or the server crashed |
-| 401 with a token | Header is not `Bearer <token>`, token expired, or secret differs |
+| 401 after logging in | Cookie not sent (`withCredentials`, CORS origin, or `Secure` over http), token expired, or secret differs |
 | Body fields disappear or are rejected | DTO lacks validation decorators |
 | Prisma field not found | Run `npx prisma generate` and restart |
 | Prices joined as text in the UI | `Decimal` values arrive as strings |
@@ -288,4 +307,6 @@ npm run test:e2e
 | 2026-12-31 | 0.2 | Other projects use the default database ports | PostgreSQL on 5440, MongoDB on 27027 |
 | 2026-12-31 | 0.3 | NestJS 12 tools need a newer Node than 22.20.0 | Using NestJS 11 |
 | 2026-12-31 | 0.5 | Jest failed to load the database drivers | Test scripts run Jest with `--experimental-vm-modules`; run tests through `npm`, not `npx jest` |
+| 2026-12-31 | 0.3 | Adopted the `write-api` skill; PRD wins on conflicts | Health moved to `src/modules/`; response envelope, Swagger at `/api-doc`, helmet, cookies, Joi and Winston added |
+| 2026-12-31 | 2.3 | helmet may block images loaded from the frontend origin | Check `Cross-Origin-Resource-Policy` when serving the public folder |
 | 2026-12-31 | 0.3 | `npm audit` reports 4 high findings under the Prisma CLI packages | Left as is; the suggested fix is a breaking move to Prisma 8. Review before any deployment |

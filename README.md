@@ -79,6 +79,8 @@ mongosh mongodb://127.0.0.1:27027/epharmacy
 
 `docker compose stop` stops the databases and keeps the data.
 
-## Error responses
+## API
 
-Every API error has `statusCode`, `error`, `message`, `path`, `timestamp`, and sometimes `details`.
+- Documentation: http://localhost:3000/api-doc (not served in production)
+- Every JSON response is `{ status, message, data }`. For errors, `data` is a list of `{ field?, message }`.
+- Conventions: see "API conventions" in the development plan.

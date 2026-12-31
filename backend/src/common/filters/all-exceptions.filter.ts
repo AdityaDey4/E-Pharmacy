@@ -4,52 +4,39 @@ import {
   ExceptionFilter,
   HttpException,
   HttpStatus,
-  Logger,
 } from '@nestjs/common';
-import type { Request, Response } from 'express';
-import { STATUS_CODES } from 'node:http';
+import type { Response } from 'express';
+import { AppLoggerService } from '../logger/app-logger.service';
+import { createErrorResponse } from '../../utils/response';
 
-/** Gives every error response the same shape. */
+/** Safety net that keeps every error in the response envelope. */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  private readonly logger = new Logger(AllExceptionsFilter.name);
+  constructor(private readonly logger: AppLoggerService) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
-    const http = host.switchToHttp();
-    const request = http.getRequest<Request>();
-    const response = http.getResponse<Response>();
+    const response = host.switchToHttp().getResponse<Response>();
 
-    const status =
-      exception instanceof HttpException
-        ? exception.getStatus()
-        : HttpStatus.INTERNAL_SERVER_ERROR;
-
-    let message: unknown = 'Internal server error';
-    let details: unknown;
-
-    if (exception instanceof HttpException) {
-      const body = exception.getResponse();
-      if (typeof body === 'string') {
-        message = body;
-      } else {
-        const record = body as Record<string, unknown>;
-        message = record.message ?? exception.message;
-        details = record.details;
-      }
-    } else {
+    if (!(exception instanceof HttpException)) {
       // Unexpected errors are logged in full but never sent to the client.
-      this.logger.error(
-        exception instanceof Error ? exception.stack : String(exception),
+      this.logger.errorFrom(
+        exception,
+        'AllExceptionsFilter@catch',
+        'Unhandled error',
       );
+      response
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(createErrorResponse('Internal server error'));
+      return;
     }
 
-    response.status(status).json({
-      statusCode: status,
-      error: STATUS_CODES[status],
-      message,
-      details,
-      path: request.path,
-      timestamp: new Date().toISOString(),
-    });
+    const body = exception.getResponse();
+    const isEnvelope =
+      typeof body === 'object' &&
+      (body as { status?: string }).status === 'error';
+
+    response
+      .status(exception.getStatus())
+      .json(isEnvelope ? body : createErrorResponse(exception.message));
   }
 }

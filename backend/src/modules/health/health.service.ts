@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import { Connection } from 'mongoose';
-import { PrismaService } from '../database/postgres/prisma.service';
+import { PrismaService } from '../../database/postgres/prisma.service';
 
 export type Status = 'up' | 'down';
 
