@@ -16,7 +16,7 @@ Unlike PRD section 15, this plan builds each feature's screens right after its A
 | Phase | Name | Status |
 | --- | --- | --- |
 | 0 | Project setup | Done |
-| 1 | Authentication and users | 1.1 to 1.7 done; 1.8 and the gate left |
+| 1 | Authentication and users | Done; gate tests pass, commit pending |
 | 2 | Catalogue, inventory, search | Not started |
 | 3 | Cart | Not started |
 | 4 | Checkout and orders | Not started |
@@ -97,6 +97,16 @@ Apply these to every screen step (1.8, 2.8, 3.4, 4.10, 5.7, 6.4, 7.5) and check 
 
 ---
 
+## Frontend state
+
+State shared between screens lives in Zustand stores in `frontend/src/stores/` (`auth`, `address`; `cart` comes in Phase 3).
+
+- Form input, open panels and other screen-only state stay in the component.
+- Read with selectors (`useAuthStore((s) => s.auth)`), not the whole store.
+- A store holding one user's data must empty itself when the user changes, and ignore late replies (see `address.store.ts`).
+
+---
+
 ## Phase 0: Project setup
 
 Installed already: Node 22, npm, Git, Docker, mongosh. `psql` is not installed; use it from inside the PostgreSQL container.
@@ -143,7 +153,7 @@ e-pharmacy/
   **Check:** the response has no hash, and `role` or `status` cannot be changed.
 - [x] **1.7 Addresses.** Model, the D2 index (add it as SQL in the migration), and the five address endpoints.
   **Check:** user B gets 404 on user A's address; setting a new default clears the old one.
-- [ ] **1.8 Screens.** Register, login, profile with addresses, admin layout, protected routes, 401 handling.
+- [x] **1.8 Screens.** Register, login, profile with addresses, admin layout, protected routes, 401 handling.
   **Check:** refresh keeps you logged in (`GET /users/me` restores the user); a customer cannot open `/admin`.
 
 **Gate:** automated tests for 1.3, 1.5 and the ownership check in 1.7 pass. Commit.
@@ -338,3 +348,8 @@ npm run test:e2e
 | 2026-12-31 | 1.6 | What a user can edit | Name and phone only; email, role and status are refused |
 | 2026-12-31 | 1.7 | Address rules | 6-digit PIN code, at most 20 per customer, first one is the default, deleting the default promotes the newest |
 | 2026-12-31 | 1.7 | Pagination shape | `page` and `limit` (PRD names), returning `{ items, pageInfo }`; reuse `src/utils/pagination.ts` |
+| 2026-12-31 | 1.8 | Design tokens in code | `frontend/src/index.css`. shadcn `primary` is the design system's blue action colour; `brand` is its green |
+| 2026-12-31 | 1.8 | Screens to build on | `useForm`, `FormField`, `Notice`, `RequireAuth` and the stores are the shared pieces; health page moved to `/health` |
+| 2026-12-31 | 1.8 | Bugs found in browser testing | Fixed: dark styles followed the system setting, duplicate field ids across forms, login returning to the previous user's page |
+| 2026-12-31 | 1.8 | No automated frontend tests yet | Screens checked by hand in the browser; consider adding tests before checkout (4.10) |
+| 2026-12-31 | 1.8 | State management: Zustand chosen over Redux | Auth context replaced by `auth.store.ts`; addresses moved to `address.store.ts` |
