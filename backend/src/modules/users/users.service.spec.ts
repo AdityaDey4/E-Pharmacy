@@ -7,7 +7,11 @@ import { UsersService } from './users.service';
 const data = { name: 'A', email: 'a@example.com', passwordHash: 'hash' };
 
 describe('UsersService', () => {
-  const user = { create: jest.fn(), findUnique: jest.fn() };
+  const user = {
+    create: jest.fn(),
+    findUnique: jest.fn(),
+    update: jest.fn(),
+  };
   let service: UsersService;
 
   beforeEach(async () => {
@@ -35,6 +39,18 @@ describe('UsersService', () => {
     await expect(service.createCustomer(data)).rejects.toThrow(
       ConflictException,
     );
+  });
+
+  it('updates only the name and phone', async () => {
+    await service.updateProfile('u1', {
+      name: 'B',
+      phone: null,
+      role: 'ADMIN',
+    } as { name: string; phone: null });
+    expect(user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { name: 'B', phone: null },
+    });
   });
 
   it('passes other errors on', async () => {

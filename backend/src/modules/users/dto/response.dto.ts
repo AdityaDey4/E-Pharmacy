@@ -1,3 +1,4 @@
+import type { AppResponseWrapperDTO } from '../../../utils/response';
 import { ApiProperty } from '@nestjs/swagger';
 import { Role, UserStatus } from '../../../generated/prisma/enums';
 
@@ -23,3 +24,5 @@ export class UserDTO {
   @ApiProperty()
   createdAt!: Date;
 }
+
+export type UserResponseDTO = AppResponseWrapperDTO<UserDTO>;

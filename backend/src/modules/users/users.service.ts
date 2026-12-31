@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../database/postgres/prisma.service';
 import { Prisma, User } from '../../generated/prisma/client';
 import { createErrorResponse } from '../../utils/response';
@@ -18,8 +22,27 @@ export class UsersService {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
+  async getById(id: string): Promise<User> {
+    const user = await this.findById(id);
+    if (!user) {
+      throw new NotFoundException(createErrorResponse('User not found'));
+    }
+    return user;
+  }
+
   findByEmail(email: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { email } });
+  }
+
+  updateProfile(
+    id: string,
+    data: { name?: string; phone?: string | null },
+  ): Promise<User> {
+    // Named fields only, so role, status or email can never be changed here.
+    return this.prisma.user.update({
+      where: { id },
+      data: { name: data.name, phone: data.phone },
+    });
   }
 
   async createCustomer(data: NewCustomer): Promise<User> {

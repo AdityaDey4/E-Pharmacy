@@ -16,7 +16,7 @@ Unlike PRD section 15, this plan builds each feature's screens right after its A
 | Phase | Name | Status |
 | --- | --- | --- |
 | 0 | Project setup | Done |
-| 1 | Authentication and users | 1.1 to 1.5 done; 1.6 to 1.8 and the gate left |
+| 1 | Authentication and users | 1.1 to 1.7 done; 1.8 and the gate left |
 | 2 | Catalogue, inventory, search | Not started |
 | 3 | Cart | Not started |
 | 4 | Checkout and orders | Not started |
@@ -139,9 +139,9 @@ e-pharmacy/
   **Check:** wrong password and unknown email give the same 401; scripts cannot read the cookie; a weak or missing secret stops startup.
 - [x] **1.5 Guards.** Access-token guard registered as `APP_GUARD`, so routes are private by default, plus a role guard. Mark health, register and login `@Public()`, and rate-limit register and login. The JWT guard also loads the user and rejects inactive accounts.
   **Check:** no token gives 401; a customer on an admin route gives 403; a deactivated user's old token gives 401.
-- [ ] **1.6 Profile.** `GET` and `PATCH /users/me`. Never return `passwordHash`.
+- [x] **1.6 Profile.** `GET` and `PATCH /users/me`. Never return `passwordHash`.
   **Check:** the response has no hash, and `role` or `status` cannot be changed.
-- [ ] **1.7 Addresses.** Model, the D2 index (add it as SQL in the migration), and the five address endpoints.
+- [x] **1.7 Addresses.** Model, the D2 index (add it as SQL in the migration), and the five address endpoints.
   **Check:** user B gets 404 on user A's address; setting a new default clears the old one.
 - [ ] **1.8 Screens.** Register, login, profile with addresses, admin layout, protected routes, 401 handling.
   **Check:** refresh keeps you logged in (`GET /users/me` restores the user); a customer cannot open `/admin`.
@@ -335,3 +335,6 @@ npm run test:e2e
 | 2026-12-31 | 1.4 | Access token lifetime | 1 hour (`JWT_EXPIRES_IN_SECONDS`), no refresh token |
 | 2026-12-31 | 1.5 | No admin route exists yet | Guards tested through routes defined in `test/auth.e2e-spec.ts` |
 | 2026-12-31 | 1.5 | Rate limit | 5 a minute per IP on register and login, kept in memory; revisit behind a proxy |
+| 2026-12-31 | 1.6 | What a user can edit | Name and phone only; email, role and status are refused |
+| 2026-12-31 | 1.7 | Address rules | 6-digit PIN code, at most 20 per customer, first one is the default, deleting the default promotes the newest |
+| 2026-12-31 | 1.7 | Pagination shape | `page` and `limit` (PRD names), returning `{ items, pageInfo }`; reuse `src/utils/pagination.ts` |
